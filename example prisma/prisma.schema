@@ -1,0 +1,147 @@
+generator client {
+ 
+}
+
+datasource db {
+provider = "sqlite"
+url = "file:./dev.db"
+}
+
+model User {
+id String @id @default(cuid())
+email String @unique
+password String
+name String?
+role UserRole @default(USER)
+createdAt DateTime @default(now())
+updatedAt DateTime @updatedAt
+orders Order[]
+reviews Review[]
+wishlist Wishlist[]
+}
+
+
+enum UserRole {
+USER
+ADMIN
+}
+
+model Product {
+id String @id @default(cuid())
+name String
+description String?
+sku String? @unique
+price Float
+salePrice Float?
+inStock Boolean @default(true)
+stock Int @default(0)
+createdAt DateTime @default(now())
+updatedAt DateTime @updatedAt
+category Category? @relation(fields: [categoryId], references: [id])
+categoryId String?
+images Image[]
+reviews Review[]
+OrderItems OrderItem[]
+}
+
+
+model Category {
+id String @id @default(cuid())
+name String @unique
+products Product[]
+}
+
+model Image {
+id String @id @default(cuid())
+url String
+altText String?
+product Product? @relation(fields: [productId], references: [id])
+productId String?
+}
+
+
+model Order {
+id String @id @default(cuid())
+user User @relation(fields: [userId], references: [id])
+userId String
+total Float
+status OrderStatus @default(PENDING)
+createdAt DateTime @default(now())
+updatedAt DateTime @updatedAt
+items OrderItem[]
+}
+
+enum OrderStatus {
+PENDING
+PAID
+SHIPPED
+COMPLETED
+CANCELLED
+}
+
+model OrderItem {
+id String @id @default(cuid())
+order Order @relation(fields: [orderId], references: [id])
+orderId String
+product Product @relation(fields: [productId], references: [id])
+productId String
+quantity Int
+price Float
+}
+
+
+model Review {
+id String @id @default(cuid())
+user User @relation(fields: [userId], references: [id])
+userId String
+product Product @relation(fields: [productId], references: [id])
+productId String
+rating Int
+comment String?
+createdAt DateTime @default(now())
+}
+
+model ProductHistory {
+  id         String   @id @default(cuid())
+  product    Product  @relation(fields: [productId], references: [id])
+  productId  String
+  changeType ProductChangeType
+  oldStock   Int
+  newStock   Int
+  changedAt  DateTime @default(now())
+  changedBy  User?    @relation(fields: [userId], references: [id])
+  userId     String?
+}
+
+enum ProductChangeType {
+  RESTOCK
+  SALE
+  ADJUSTMENT
+}
+
+
+model PaymentHistory {
+  id         String   @id @default(cuid())
+  order      Order    @relation(fields: [orderId], references: [id])
+  orderId    String
+  amount     Float
+  paymentMethod PaymentMethod
+  status     PaymentStatus
+  paidAt     DateTime @default(now())
+}
+
+enum PaymentMethod {
+  CREDIT_CARD
+  PAYPAL
+  STRIPE
+  CASH
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+

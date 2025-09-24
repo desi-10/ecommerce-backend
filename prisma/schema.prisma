@@ -1,0 +1,182 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String           @id @default(cuid())
+  email     String           @unique
+  password  String
+  name      String?
+  role      UserRole         @default(USER)
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+  orders    Order[]
+  reviews   Review[]
+  wishlist  Wishlist[]
+  changedBy ProductHistory[]
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+model Product {
+  id             String           @id @default(cuid())
+  categoryId     String?
+  name           String           @unique
+  description    String?
+  sku            String?          @unique
+  price          Float
+  salePrice      Float?
+  inStock        Boolean          @default(true)
+  stock          Int              @default(0)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  category       Category?        @relation(fields: [categoryId], references: [id])
+  wishlist       Wishlist[]
+  flashSales     FlashSale[]
+  images         Image[]
+  reviews        Review[]
+  OrderItems     OrderItem[]
+  productHistory ProductHistory[]
+}
+
+model Category {
+  id       String    @id @default(cuid())
+  name     String    @unique
+  products Product[]
+}
+
+model Image {
+  id        String   @id @default(cuid())
+  productId String?
+  url       String
+  altText   String?
+  product   Product? @relation(fields: [productId], references: [id])
+}
+
+model Order {
+  id        String           @id @default(cuid())
+  userId    String
+  total     Float
+  status    OrderStatus      @default(PENDING)
+  items     OrderItem[]
+  payments  PaymentHistory[]
+  user      User             @relation(fields: [userId], references: [id])
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  SHIPPED
+  COMPLETED
+  CANCELLED
+}
+
+model OrderItem {
+  id        String  @id @default(cuid())
+  orderId   String
+  productId String
+  quantity  Int
+  price     Float
+  product   Product @relation(fields: [productId], references: [id])
+  order     Order   @relation(fields: [orderId], references: [id])
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  userId    String
+  productId String
+  rating    Int
+  comment   String?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
+  product   Product  @relation(fields: [productId], references: [id])
+}
+
+model ProductHistory {
+  id         String            @id @default(cuid())
+  productId  String
+  userId     String?
+  changeType ProductChangeType
+  oldStock   Int
+  newStock   Int
+  changedAt  DateTime          @default(now())
+  changedBy  User?             @relation(fields: [userId], references: [id])
+  product    Product           @relation(fields: [productId], references: [id])
+}
+
+enum ProductChangeType {
+  RESTOCK
+  SALE
+  ADJUSTMENT
+}
+
+model Wishlist {
+  id        String   @id @default(cuid())
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String
+  product   Product  @relation(fields: [productId], references: [id])
+  productId String
+  createdAt DateTime @default(now())
+}
+
+model PaymentHistory {
+  id            String        @id @default(cuid())
+  order         Order         @relation(fields: [orderId], references: [id])
+  orderId       String
+  amount        Float
+  paymentMethod PaymentMethod
+  status        PaymentStatus
+  paidAt        DateTime      @default(now())
+}
+
+enum PaymentMethod {
+  CREDIT_CARD
+  PAYPAL
+  STRIPE
+  CASH
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+model Coupon {
+  id                 String   @id @default(cuid())
+  code               String   @unique
+  discountPercentage Int
+  validFrom          DateTime
+  validUntil         DateTime
+  usageLimit         Int?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model FlashSale {
+  id            String   @id @default(cuid())
+  productId     String
+  product       Product  @relation(fields: [productId], references: [id])
+  discountPrice Float
+  startTime     DateTime
+  endTime       DateTime
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
